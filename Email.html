@@ -91,43 +91,51 @@
             </table>
 
             %%[
+              /* ========== VALIDAÇÃO GMAIL ========== */
               SET @envios = AttributeValue("Enviados_Gmail")
-              SET @entregues = AttributeValue("Entregues_Gmail")
-              SET @aberturas = AttributeValue("Aberturas_Gmail")
-              SET @taxa_abertura = AttributeValue("TaxaAbertura_Gmail")
-              SET @bounce = AttributeValue("Bounce_Gmail")
-              SET @taxa_bounce = AttributeValue("TaxaBounce_Gmail")
-              SET @block = AttributeValue("BlockBounce_Gmail")
-              SET @hard = AttributeValue("HardBounce_Gmail")
-              SET @soft = AttributeValue("SoftBounce_Gmail")
-              SET @optout = AttributeValue("OptOut_Gmail")
-              SET @taxa_optout = AttributeValue("TaxaOptOut_Gmail")
-
-              SET @taxa_abertura_fmt = Replace(FormatNumber(@taxa_abertura,"P1"),".",",")
-              SET @taxa_bounce_fmt = Replace(FormatNumber(@taxa_bounce,"P1"),".",",")
-              SET @taxa_optout_fmt = Replace(FormatNumber(@taxa_optout,"P1"),".",",")
-
-              IF @taxa_bounce < 0.045 THEN
-                SET @status = "Normal"
-                SET @cor = "#16a34a"
-                SET @bg = "#e7f6ec"
-                SET @accent = "#6b21a8"
-                SET @action = "Gmail está estável. Continue o Warm Up."
-              ELSEIF @taxa_bounce >= 0.045 AND @taxa_bounce < 0.05 THEN
-                SET @status = "Atenção"
-                SET @cor = "#f59e0b"
-                SET @bg = "#fff7e6"
-                SET @accent = "#c2410c"
-                SET @action = "Gmail pede cautela. Monitorar bounce."
+              SET @gmail_sem_dados = "false"
+              
+              IF EMPTY(@envios) OR @envios == "" THEN
+                SET @gmail_sem_dados = "true"
               ELSE
-                SET @status = "Crítico"
-                SET @cor = "#dc2626"
-                SET @bg = "#fdeaea"
-                SET @accent = "#991b1b"
-                SET @action = "Gmail está crítico. Revisar o motivo de bounce."
+                SET @entregues = AttributeValue("Entregues_Gmail")
+                SET @aberturas = AttributeValue("Aberturas_Gmail")
+                SET @taxa_abertura = AttributeValue("TaxaAbertura_Gmail")
+                SET @bounce = AttributeValue("Bounce_Gmail")
+                SET @taxa_bounce = AttributeValue("TaxaBounce_Gmail")
+                SET @block = AttributeValue("BlockBounce_Gmail")
+                SET @hard = AttributeValue("HardBounce_Gmail")
+                SET @soft = AttributeValue("SoftBounce_Gmail")
+                SET @optout_gm = AttributeValue("OptOut_Gmail")
+                SET @taxa_optout_gm = AttributeValue("TaxaOptOut_Gmail")
+
+                SET @taxa_abertura_fmt = Replace(FormatNumber(@taxa_abertura,"P1"),".",",")
+                SET @taxa_bounce_fmt = Replace(FormatNumber(@taxa_bounce,"P1"),".",",")
+                SET @taxa_optout_fmt = Replace(FormatNumber(@taxa_optout_gm,"P1"),".",",")
+
+                IF @taxa_bounce < 0.045 THEN
+                  SET @status = "Normal"
+                  SET @cor = "#16a34a"
+                  SET @bg = "#e7f6ec"
+                  SET @accent = "#6b21a8"
+                  SET @action = "Gmail está estável. Continue o Warm Up."
+                ELSEIF @taxa_bounce >= 0.045 AND @taxa_bounce < 0.05 THEN
+                  SET @status = "Atenção"
+                  SET @cor = "#f59e0b"
+                  SET @bg = "#fff7e6"
+                  SET @accent = "#c2410c"
+                  SET @action = "Gmail pede cautela. Monitorar bounce."
+                ELSE
+                  SET @status = "Crítico"
+                  SET @cor = "#dc2626"
+                  SET @bg = "#fdeaea"
+                  SET @accent = "#991b1b"
+                  SET @action = "Gmail está crítico. Revisar o motivo de bounce."
+                ENDIF
               ENDIF
             ]%%
 
+            %%[ IF @gmail_sem_dados == "false" THEN ]%%
             <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, Helvetica, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px;">
 
                 <!-- HEADER -->
@@ -219,7 +227,7 @@
                       </tr>
                       <tr>
                         <td>Total</td>
-                        <td align="right">%%=v(@optout)=%%</td>
+                        <td align="right">%%=v(@optout_gm)=%%</td>
                       </tr>
                       <tr>
                         <td>Taxa de OptOut</td>
@@ -229,8 +237,40 @@
                   </td>
                 </tr>
               </table>
-              %%[
-                SET @envios_ms = AttributeValue("Enviados_Microsoft")
+            %%[ ELSE ]%%
+            <!-- MENSAGEM ALTERNATIVA - GMAIL SEM DADOS -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, Helvetica, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px; background-color:#fafafa;">
+              <tr>
+                <td align="center" style="padding:10px;">
+                  <div style="font-size:32px; margin-bottom:8px;">📧</div>
+                  <strong style="font-size:18px; color:#333;">Gmail</strong><br>
+                  <span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:bold; margin:8px 0; display:inline-block;">
+                    SEM DADOS
+                  </span>
+                  <div style="background:#ffffff; border:1px solid #e5e5e5; border-radius:8px; padding:15px; margin:15px 0; text-align:left;">
+                    <p style="margin:0 0 10px 0; font-size:14px; color:#333; font-weight:bold;">
+                      Nenhum envio registrado neste período
+                    </p>
+                    <p style="margin:0 0 8px 0; font-size:12px; color:#666; line-height:1.5;">
+                      O provedor Gmail pode não estar incluído neste warmup ou ocorreu uma interrupção que precisa ser investigada.
+                    </p>
+                    <p style="margin:0; font-size:12px; color:#888; font-style:italic;">
+                      💡 Recomendação: Verifique as configurações de envio e o status do aquecimento para este provedor.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            </table>
+            %%[ ENDIF ]%%
+
+            %%[
+              /* ========== VALIDAÇÃO MICROSOFT ========== */
+              SET @envios_ms = AttributeValue("Enviados_Microsoft")
+              SET @ms_sem_dados = "false"
+              
+              IF EMPTY(@envios_ms) OR @envios_ms == "" THEN
+                SET @ms_sem_dados = "true"
+              ELSE
                 SET @entregues_ms = AttributeValue("Entregues_Microsoft")
                 SET @aberturas_ms = AttributeValue("Aberturas_Microsoft")
                 SET @taxa_abertura_ms = AttributeValue("TaxaAbertura_Microsoft")
@@ -239,12 +279,12 @@
                 SET @block_ms = AttributeValue("BlockBounce_Microsoft")
                 SET @hard_ms = AttributeValue("HardBounce_Microsoft")
                 SET @soft_ms = AttributeValue("SoftBounce_Microsoft")
-                SET @optout = AttributeValue("OptOut_Microsoft")
-                SET @taxa_optout = AttributeValue("TaxaOptOut_Microsoft")
+                SET @optout_ms = AttributeValue("OptOut_Microsoft")
+                SET @taxa_optout_ms = AttributeValue("TaxaOptOut_Microsoft")
 
                 SET @taxa_abertura_fmt_ms = Replace(FormatNumber(@taxa_abertura_ms,"P1"),".",",")
                 SET @taxa_bounce_fmt_ms = Replace(FormatNumber(@taxa_bounce_ms,"P1"),".",",")
-                SET @taxa_optout_fmt_ms = Replace(FormatNumber(@taxa_optout,"P1"),".",",")
+                SET @taxa_optout_fmt_ms = Replace(FormatNumber(@taxa_optout_ms,"P1"),".",",")
 
                 IF @taxa_bounce_ms < 0.045 THEN
                   SET @status_ms = "Normal"
@@ -263,10 +303,12 @@
                   SET @cor_ms = "#dc2626"
                   SET @bg_ms = "#fdeaea"
                   SET @accent_ms = "#b91c1c"
-                  SET @action_ms = "Ação urgente para diminuir bounce no provedorMicrosoft."
+                  SET @action_ms = "Ação urgente para diminuir bounce no provedor Microsoft."
                 ENDIF
-              ]%%
+              ENDIF
+            ]%%
 
+            %%[ IF @ms_sem_dados == "false" THEN ]%%
               <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px; margin-top:20px;">
 
                 <tr>
@@ -284,7 +326,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="10" cellspacing="0">
+                    <table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;">
                       <tr>
                         <td style="background:#f7f7f7; border-radius:8px; padding:12px;">
                           <span style="font-size:12px; color:#666; display:block;">ENVIADOS</span>
@@ -307,7 +349,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="10" cellspacing="0">
+                    <table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;">
                       <tr>
                         <td style="background:#e0f2fe; border-radius:8px; padding:12px;">
                           <span style="font-size:12px; color:%%=v(@accent_ms)=%%; display:block;">TAXA ABERTURA</span>
@@ -325,7 +367,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="8" cellspacing="0" style="background:#fafafa; border-radius:8px;">
+                    <table width="100%" cellpadding="8" cellspacing="0" style="background:#fafafa; border-radius:8px; border-collapse:collapse;">
                       <tr>
                         <td colspan="2" style="font-size:14px; padding-bottom:8px;"><strong>Detalhamento de Bounces</strong></td>
                       </tr>
@@ -357,7 +399,7 @@
                             </tr>
                             <tr>
                               <td>Total</td>
-                              <td align="right">%%=v(@optout)=%%</td>
+                              <td align="right">%%=v(@optout_ms)=%%</td>
                             </tr>
                             <tr>
                               <td>Taxa de OptOut</td>
@@ -367,9 +409,40 @@
                        </td>
                      </tr>
               </table>
+            %%[ ELSE ]%%
+            <!-- MENSAGEM ALTERNATIVA - MICROSOFT SEM DADOS -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, Helvetica, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px; margin-top:20px; background-color:#fafafa;">
+              <tr>
+                <td align="center" style="padding:10px;">
+                  <div style="font-size:32px; margin-bottom:8px;">🪟</div>
+                  <strong style="font-size:18px; color:#333;">Microsoft</strong><br>
+                  <span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:bold; margin:8px 0; display:inline-block;">
+                    SEM DADOS
+                  </span>
+                  <div style="background:#ffffff; border:1px solid #e5e5e5; border-radius:8px; padding:15px; margin:15px 0; text-align:left;">
+                    <p style="margin:0 0 10px 0; font-size:14px; color:#333; font-weight:bold;">
+                      Nenhum envio registrado neste período
+                    </p>
+                    <p style="margin:0 0 8px 0; font-size:12px; color:#666; line-height:1.5;">
+                      O provedor Microsoft pode não estar incluído neste warmup ou ocorreu uma interrupção que precisa ser investigada.
+                    </p>
+                    <p style="margin:0; font-size:12px; color:#888; font-style:italic;">
+                      💡 Recomendação: Verifique as configurações de envio e o status do aquecimento para este provedor.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            </table>
+            %%[ ENDIF ]%%
 
-              %%[
-                SET @envios_out = AttributeValue("Enviados_Outros")
+            %%[
+              /* ========== VALIDAÇÃO OUTROS ========== */
+              SET @envios_out = AttributeValue("Enviados_Outros")
+              SET @out_sem_dados = "false"
+              
+              IF EMPTY(@envios_out) OR @envios_out == "" THEN
+                SET @out_sem_dados = "true"
+              ELSE
                 SET @entregues_out = AttributeValue("Entregues_Outros")
                 SET @aberturas_out = AttributeValue("Aberturas_Outros")
                 SET @taxa_abertura_out = AttributeValue("TaxaAbertura_Outros")
@@ -378,12 +451,12 @@
                 SET @block_out = AttributeValue("BlockBounce_Outros")
                 SET @hard_out = AttributeValue("HardBounce_Outros")
                 SET @soft_out = AttributeValue("SoftBounce_Outros")
-                SET @optout = AttributeValue("OptOut_Outros")
-                SET @taxa_optout = AttributeValue("TaxaOptOut_Outros")
+                SET @optout_out = AttributeValue("OptOut_Outros")
+                SET @taxa_optout_out = AttributeValue("TaxaOptOut_Outros")
 
                 SET @taxa_abertura_fmt_out = Replace(FormatNumber(@taxa_abertura_out,"P1"),".",",")
                 SET @taxa_bounce_fmt_out = Replace(FormatNumber(@taxa_bounce_out,"P1"),".",",")
-                SET @taxa_optout_fmt_out = Replace(FormatNumber(@taxa_optout,"P1"),".",",")
+                SET @taxa_optout_fmt_out = Replace(FormatNumber(@taxa_optout_out,"P1"),".",",")
 
                 IF @taxa_bounce_out < 0.045 THEN
                   SET @status_out = "Normal"
@@ -404,8 +477,10 @@
                   SET @accent_out = "#047857"
                   SET @action_out = "Investigar a causa do bounce."
                 ENDIF
-              ]%%
+              ENDIF
+            ]%%
 
+            %%[ IF @out_sem_dados == "false" THEN ]%%
               <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px; margin-top:20px;">
 
                 <tr>
@@ -423,7 +498,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="10" cellspacing="0">
+                    <table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;">
                       <tr>
                         <td style="background:#f7f7f7; border-radius:8px; padding:12px;">
                           <span style="font-size:12px; color:#666; display:block;">ENVIADOS</span>
@@ -446,7 +521,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="10" cellspacing="0">
+                    <table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;">
                       <tr>
                         <td style="background:#dcfce7; border-radius:8px; padding:12px;">
                           <span style="font-size:12px; color:%%=v(@accent_out)=%%; display:block;">TAXA ABERTURA</span>
@@ -464,7 +539,7 @@
 
                 <tr>
                   <td colspan="2" style="padding-top:15px;">
-                    <table width="100%" cellpadding="8" cellspacing="0" style="background:#fafafa; border-radius:8px;">
+                    <table width="100%" cellpadding="8" cellspacing="0" style="background:#fafafa; border-radius:8px; border-collapse:collapse;">
                       <tr>
                         <td colspan="2" style="font-size:14px; padding-bottom:8px;"><strong>Detalhamento de Bounces</strong></td>
                       </tr>
@@ -496,7 +571,7 @@
                             </tr>
                             <tr>
                               <td>Total</td>
-                              <td align="right">%%=v(@optout)=%%</td>
+                              <td align="right">%%=v(@optout_out)=%%</td>
                             </tr>
                             <tr>
                               <td>Taxa de OptOut</td>
@@ -506,6 +581,31 @@
                         </td>
                       </tr>
               </table>
+            %%[ ELSE ]%%
+            <!-- MENSAGEM ALTERNATIVA - OUTROS SEM DADOS -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-family: Arial, Helvetica, sans-serif; border:1px solid #e5e5e5; border-radius:10px; padding:20px; margin-top:20px; background-color:#fafafa;">
+              <tr>
+                <td align="center" style="padding:10px;">
+                  <div style="font-size:32px; margin-bottom:8px;">🌐</div>
+                  <strong style="font-size:18px; color:#333;">Outros Provedores</strong><br>
+                  <span style="background:#f3f4f6; color:#6b7280; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:bold; margin:8px 0; display:inline-block;">
+                    SEM DADOS
+                  </span>
+                  <div style="background:#ffffff; border:1px solid #e5e5e5; border-radius:8px; padding:15px; margin:15px 0; text-align:left;">
+                    <p style="margin:0 0 10px 0; font-size:14px; color:#333; font-weight:bold;">
+                      Nenhum envio registrado neste período
+                    </p>
+                    <p style="margin:0 0 8px 0; font-size:12px; color:#666; line-height:1.5;">
+                      Os provedores secundários podem não estar incluídos neste warmup ou ocorreu uma interrupção que precisa ser investigada.
+                    </p>
+                    <p style="margin:0; font-size:12px; color:#888; font-style:italic;">
+                      💡 Recomendação: Verifique as configurações de envio e o status do aquecimento para estes provedores.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            </table>
+            %%[ ENDIF ]%%
 
               <table align="center" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px; margin-bottom:20px;">
                 <tr>
@@ -578,11 +678,11 @@
                           <table cellspacing="0" cellpadding="0">
                             <tr>
                               <td style="padding-right:10px;">
-                                <img height="24" src="https://image.consumidor.reclameaqui.com.br/lib/fe2b117473640575751375/m/1/75bea177-91e9-4de3-ae9d-cb026c57534f.png" />
+                                <img height="24" src="https://image.consumidor.reclameaqui.com.br/lib/fe2b117473640575751375/m/1/75bea177-91e9-4de3-ae9d-cb026c57534f.png" alt="Logo Leoo" />
                               </td>
                               <td style="font-size:14px; color:#999999;">+</td>
                               <td style="padding-left:10px;">
-                                <img height="24" src="https://image.consumidor.reclameaqui.com.br/lib/fe2b117473640575751375/m/1/7ac00e98-98d8-4d2c-b6ec-1ea561ada630.png" />
+                                <img height="24" src="https://image.consumidor.reclameaqui.com.br/lib/fe2b117473640575751375/m/1/7ac00e98-98d8-4d2c-b6ec-1ea561ada630.png" alt="Logo Reclame Aqui" />
                               </td>
                             </tr>
                           </table>
@@ -614,6 +714,8 @@
           </td>
         </tr>
       </table>
-    </table>
+    </td>
+  </tr>
+</table>
 </body>
 </html>
